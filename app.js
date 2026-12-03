@@ -15,7 +15,7 @@ const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 const STORES = ["Assaí", "Pepe"];
 const CATS = ["Hortifrúti","Açougue e frios","Frios e laticínios","Congelados","Mercearia","Padaria","Bebidas","Limpeza","Higiene"];
-const CAMPOS = "id,nome,loja,setor,qtd,comprado,comprado_por_nome";
+const CAMPOS = "id,nome,loja,setor,qtd,comprado,comprado_por_nome,ordem";
 
 // ---------------------------------------------------------------------------
 // Armazenamento local
@@ -35,7 +35,7 @@ let fila    = LS.get(K.fila, []);      // operações esperando rede
 let closed  = new Set(LS.get(K.prefs, {}).closed || []);
 let syncEm  = LS.get(K.sync, null);
 let user = null, meuNome = "";
-let filter = "all", query = "", editingId = null, renderPendente = false;
+let filter = "all", query = "", editingId = null, renderPendente = false, reordenando = false;
 let iniciado = false, canal = null;
 
 const $ = id => document.getElementById(id);
@@ -158,7 +158,7 @@ function conectarRealtime(){
         const r = p.new;
         if(r.lista_id !== lista.id || pendentes.has(r.id)) return;
         const linha = { id:r.id, nome:r.nome, loja:r.loja, setor:r.setor, qtd:r.qtd,
-                        comprado:r.comprado, comprado_por_nome:r.comprado_por_nome };
+                        comprado:r.comprado, comprado_por_nome:r.comprado_por_nome, ordem:r.ordem };
         const i = items.findIndex(x => x.id === r.id);
         if(i < 0) items.push(linha); else items[i] = linha;
       }
@@ -173,14 +173,49 @@ function conectarRealtime(){
 // ---------------------------------------------------------------------------
 // Mudanças locais
 // ---------------------------------------------------------------------------
-function alterar(id, patch){
+function alterar(id, patch){ alterarVarios([[id, patch]]); }
+
+// Vários itens de uma vez, com um único salvar e um único render.
+function alterarVarios(pares){
+  pares.forEach(([id, patch]) => {
+    const it = items.find(i => i.id === id);
+    if(!it) return;
+    Object.assign(it, patch);
+    if("comprado" in patch) it.comprado_por_nome = patch.comprado ? meuNome : null;
+    enfileirar({ t: "upd", id, patch });
+  });
+  salvarItens();
+  render();
+}
+
+// Ordem dentro do setor: itens com `ordem` primeiro (crescente); o resto, por nome.
+const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
+function ordenar(arr){
+  return arr.slice().sort((a, b) => {
+    const x = a.ordem ?? null, y = b.ordem ?? null;
+    if(x != null && y != null && x !== y) return x - y;
+    if((x != null) !== (y != null)) return x != null ? -1 : 1;
+    return porNome(a, b);
+  });
+}
+
+function mover(id, dir){
   const it = items.find(i => i.id === id);
   if(!it) return;
-  Object.assign(it, patch);
-  if("comprado" in patch) it.comprado_por_nome = patch.comprado ? meuNome : null;
-  salvarItens();
-  enfileirar({ t: "upd", id, patch });
-  render();
+  const grupo = ordenar(items.filter(i => i.loja === it.loja && i.setor === it.setor));
+  const a = grupo.indexOf(it), b = a + dir;
+  if(b < 0 || b >= grupo.length) return;
+  [grupo[a], grupo[b]] = [grupo[b], grupo[a]];
+  alterarVarios(grupo.flatMap((g, n) => g.ordem !== n + 1 ? [[g.id, { ordem: n + 1 }]] : []));
+}
+
+// Volta pra ordem alfabética: tira o `ordem` de quem tem (de um setor ou de todos).
+function ordemAlfabetica(key){
+  const com = items.filter(i => i.ordem != null && (!key || i.loja + "|" + i.setor === key));
+  if(!com.length) return;
+  const onde = key ? "deste setor" : "da lista";
+  if(!confirm(`Voltar a ordem ${onde} para alfabética? A ordem manual será perdida.`)) return;
+  alterarVarios(com.map(i => [i.id, { ordem: null }]));
 }
 
 function criarItem({ nome, loja, setor, qtd = 1, comprado = false }){
@@ -287,17 +322,16 @@ function render(){
 
     const setores = CATS.concat([...new Set(daLoja.map(i => i.setor))].filter(c => !CATS.includes(c)));
     setores.forEach(setor => {
-      const lista_ = vis.filter(i => i.setor === setor)
-        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+      const lista_ = ordenar(vis.filter(i => i.setor === setor));
       if(!lista_.length) return;
       const key = loja + "|" + setor;
       const sec = document.createElement("div");
       sec.className = "cat";
       sec.dataset.open = query ? true : !closed.has(key);
       sec.innerHTML = `<button class="cat-head" data-key="${esc(key)}"><span class="caret">▼</span>${esc(setor)}
-        <span class="n">${daLoja.filter(i => i.setor === setor && !i.comprado).length}</span></button>`;
+        ${reordenando && daLoja.some(i => i.setor === setor && i.ordem != null) ? `<span class="az" role="button" data-az="${esc(key)}">A–Z</span>` : ""}<span class="n">${daLoja.filter(i => i.setor === setor && !i.comprado).length}</span></button>`;
       const ul = document.createElement("ul");
-      lista_.forEach(it => {
+      lista_.forEach((it, pos) => {
         const li = document.createElement("li");
         li.className = [it.comprado && "done", editingId === it.id && "editing", pend.has(it.id) && "pending"].filter(Boolean).join(" ");
         li.dataset.id = it.id;
@@ -305,12 +339,17 @@ function render(){
           ${editingId === it.id
             ? `<input class="edit" type="text" value="${esc(it.nome)}" data-edit="${it.id}" autocomplete="off" enterkeyhint="done">`
             : `<span class="name">${marcar(it.nome)}${it.comprado && it.comprado_por_nome ? `<span class="by">${esc(it.comprado_por_nome.split(" ")[0])}</span>` : ""}</span>`}
-          <span class="qty">
+          ${reordenando
+            ? `<span class="mov">
+            <button data-mov="-1" data-id="${it.id}" aria-label="Subir ${esc(it.nome)}"${pos === 0 ? " disabled" : ""}>▲</button>
+            <button data-mov="1" data-id="${it.id}" aria-label="Descer ${esc(it.nome)}"${pos === lista_.length - 1 ? " disabled" : ""}>▼</button>
+          </span>`
+            : `<span class="qty">
             <button data-step="-1" data-id="${it.id}" aria-label="Menos um ${esc(it.nome)}"${it.qtd <= 1 ? " disabled" : ""}>−</button>
             <span class="num${it.qtd === 1 ? " one" : ""}">${it.qtd}</span>
             <button data-step="1" data-id="${it.id}" aria-label="Mais um ${esc(it.nome)}">+</button>
           </span>
-          <button class="del" data-del="${it.id}" aria-label="Remover ${esc(it.nome)}">×</button>`;
+          <button class="del" data-del="${it.id}" aria-label="Remover ${esc(it.nome)}">×</button>`}`;
         ul.appendChild(li);
       });
       sec.appendChild(ul);
@@ -325,6 +364,11 @@ function render(){
             : items.length ? "Nada aqui com esse filtro."
             : "Lista vazia. Adicione itens acima, ou use Importar pra trazer a lista antiga."}</p></div>`;
   }
+
+  const tg = $("toggleAll");
+  tg.textContent = todosFechados() ? "Expandir tudo" : "Recolher tudo";
+  tg.disabled = !!query || !items.length;
+  $("azBtn").hidden = !reordenando;
 
   if(editingId){
     const inp = document.querySelector("input.edit");
@@ -348,7 +392,7 @@ function confirmarEdicao(inp, manter){
 }
 
 listEl.addEventListener("pointerdown", e => {
-  if(e.target.closest("button, input")) return;
+  if(reordenando || e.target.closest("button, input, [data-az]")) return;
   const li = e.target.closest("li");
   if(!li) return;
   pressXY = { x: e.clientX, y: e.clientY };
@@ -380,6 +424,10 @@ listEl.addEventListener("click", e => {
   if(suprimirClique){ suprimirClique = false; return; }
   if(e.target.closest("input.edit")) return;
 
+  const mov = e.target.closest("[data-mov]");
+  if(mov){ mover(mov.dataset.id, Number(mov.dataset.mov)); return; }
+  const az = e.target.closest("[data-az]");
+  if(az){ ordemAlfabetica(az.dataset.az); return; }
   const step = e.target.closest("[data-step]");
   if(step){
     const it = items.find(i => i.id === step.dataset.id);
@@ -396,7 +444,7 @@ listEl.addEventListener("click", e => {
     salvarPrefs(); render(); return;
   }
   const li = e.target.closest("li");
-  if(li){
+  if(li && !reordenando){
     const it = items.find(i => i.id === li.dataset.id);
     if(it) alterar(it.id, { comprado: !it.comprado });
   }
@@ -407,6 +455,30 @@ document.querySelectorAll(".chip[data-f]").forEach(c => c.addEventListener("clic
   document.querySelectorAll(".chip[data-f]").forEach(x => x.setAttribute("aria-pressed", x === c));
   render();
 }));
+
+// Expandir/recolher todos os setores presentes na lista.
+const chavesSetores = () => [...new Set(items.map(i => i.loja + "|" + i.setor))];
+const todosFechados = () => { const ks = chavesSetores(); return ks.length > 0 && ks.every(k => closed.has(k)); };
+$("toggleAll").addEventListener("click", () => {
+  if(todosFechados()) chavesSetores().forEach(k => closed.delete(k));
+  else chavesSetores().forEach(k => closed.add(k));
+  salvarPrefs(); render();
+});
+
+// Modo Reordenar: mostra tudo, sem busca, e troca qtd/× por ▲▼.
+$("reorderBtn").addEventListener("click", () => {
+  reordenando = !reordenando;
+  $("reorderBtn").setAttribute("aria-pressed", reordenando);
+  document.body.classList.toggle("reordenando", reordenando);
+  if(reordenando){
+    filter = "all"; query = ""; qInput.value = ""; $("qClear").hidden = true;
+    document.querySelectorAll(".chip[data-f]").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all"));
+  }
+  document.querySelectorAll(".chip[data-f]").forEach(x => x.disabled = reordenando);
+  qInput.disabled = reordenando;
+  render();
+});
+$("azBtn").addEventListener("click", () => ordemAlfabetica());
 
 const qInput = $("q");
 qInput.addEventListener("input", () => {
