@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lista de compras</title>
+<meta name="theme-color" content="#16203B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:#F1EAD3; --paper-2:#FBF7EA; --ink:#16203B; --ink-soft:#5A6076;
+    --stamp:#D2392A; --ok:#2E7D4F; --warn:#B7791F; --rule:rgba(22,32,59,.22);
+    --mono:'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --display:'Archivo Black', Impact, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--mono); font-size:15px; line-height:1.45;
+    -webkit-tap-highlight-color:transparent;
+  }
+  [hidden]{display:none !important}
+  .wrap{max-width:640px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+
+  header{background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px 14px; position:relative}
+  header::after{
+    content:""; position:absolute; left:0; right:0; bottom:-9px; height:9px;
+    background:radial-gradient(circle at 5px -1px, transparent 5px, var(--paper-2) 5.5px) repeat-x;
+    background-size:10px 10px; filter:drop-shadow(0 1px 0 var(--rule));
+  }
+  h1{font-family:var(--display); font-size:30px; line-height:.95; margin:0; letter-spacing:-.02em; text-transform:uppercase}
+  .sub{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-soft); margin-top:6px}
+
+  .meter{margin-top:14px}
+  .meter-bar{height:10px; border:1px solid var(--rule); overflow:hidden}
+  .meter-fill{height:100%; width:0; background:repeating-linear-gradient(45deg,var(--ok),var(--ok) 4px,rgba(46,125,79,.55) 4px,rgba(46,125,79,.55) 8px); transition:width .3s ease}
+  .meter-txt{display:flex; justify-content:space-between; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); margin-top:6px}
+
+  .sync{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px dashed var(--rule); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft)}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--ok); flex:0 0 auto}
+  .dot.pend{background:var(--warn)}
+  .dot.off{background:var(--stamp)}
+  .sync .me{margin-left:auto}
+
+  .filters{display:flex; gap:8px; margin:26px 0 6px; flex-wrap:wrap}
+  .chip{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:7px 12px; border:1px solid var(--rule); background:transparent; color:var(--ink-soft); cursor:pointer; border-radius:0}
+  .chip[aria-pressed="true"]{background:var(--ink); color:var(--paper-2); border-color:var(--ink)}
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{outline:2px solid var(--stamp); outline-offset:2px}
+
+  .add{margin-top:14px; background:var(--paper-2); border:1px solid var(--rule); padding:10px}
+  .add-inner{display:flex; gap:6px; flex-wrap:wrap}
+  input[type=text], select{font-family:var(--mono); font-size:16px; padding:9px 10px; border:1px solid var(--rule); background:var(--paper-2); color:var(--ink); border-radius:0}
+  .add input[type=text]{flex:1 1 100%}
+  select{flex:1 1 0; min-width:0}
+  .btn{font-family:var(--display); text-transform:uppercase; font-size:13px; letter-spacing:.04em; background:var(--ink); color:var(--paper-2); border:0; padding:10px 16px; cursor:pointer}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--ink)}
+
+  .search{position:relative; margin-top:10px}
+  .search input{width:100%; padding-right:34px}
+  .search button{position:absolute; right:2px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--ink-soft); font-family:var(--mono); font-size:18px; padding:2px 10px; cursor:pointer}
+  .hit{background:rgba(210,57,42,.18); box-shadow:0 1px 0 var(--stamp)}
+
+  .store{margin-top:24px; background:var(--paper-2); border:1px solid var(--rule)}
+  .store-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:12px 14px; border-bottom:1px dashed var(--rule)}
+  .store-name{font-family:var(--display); font-size:19px; text-transform:uppercase; letter-spacing:-.01em}
+  .store-count{font-size:11px; letter-spacing:.1em; color:var(--ink-soft)}
+  .cat{border-bottom:1px dashed var(--rule)}
+  .cat:last-child{border-bottom:0}
+  .cat-head{width:100%; text-align:left; background:transparent; border:0; cursor:pointer; font-family:var(--mono); font-weight:700; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--ink-soft); padding:11px 14px; display:flex; align-items:center; gap:8px}
+  .cat-head .caret{transition:transform .2s ease; font-size:9px}
+  .cat[data-open="false"] .caret{transform:rotate(-90deg)}
+  .cat[data-open="false"] ul{display:none}
+  .cat-head .n{margin-left:auto; font-weight:400}
+
+  ul{list-style:none; margin:0; padding:0 0 8px}
+  li{display:flex; align-items:center; gap:11px; padding:8px 14px; cursor:pointer; user-select:none; -webkit-user-select:none}
+  li:active{background:rgba(22,32,59,.05)}
+  .box{flex:0 0 auto; width:19px; height:19px; border:1.5px solid var(--ink); display:grid; place-items:center; font-size:13px; color:transparent}
+  li.done .box{border-color:var(--ok); color:var(--ok)}
+  .name{flex:1; min-width:0}
+  li.done .name{color:var(--ink-soft); text-decoration:line-through; text-decoration-color:var(--stamp); text-decoration-thickness:1.5px}
+  li.pending .box{border-style:dashed}
+  input.edit{flex:1; min-width:0; font-size:16px; padding:4px 6px; border:1px solid var(--stamp)}
+  li.editing{background:rgba(210,57,42,.06)}
+  .by{display:inline-block; margin-left:8px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--stamp); border:1px solid var(--stamp); padding:1px 5px; transform:rotate(-1.5deg); text-decoration:none}
+  .qty{display:flex; align-items:center; gap:2px; flex:0 0 auto}
+  .qty button{width:28px; height:28px; border:1px solid var(--rule); background:transparent; color:var(--ink); font-family:var(--mono); font-size:13px; line-height:1; cursor:pointer; padding:0; border-radius:0}
+  .qty button:disabled{opacity:.25; cursor:default}
+  .qty .num{min-width:20px; text-align:center; font-size:13px; font-weight:700}
+  .qty .num.one{font-weight:400; color:var(--ink-soft)}
+  li.done .qty{opacity:.45}
+  .del{border:0; background:transparent; color:var(--ink-soft); font-family:var(--mono); font-size:15px; padding:2px 6px; cursor:pointer; opacity:.45}
+  .empty{padding:16px 14px; color:var(--ink-soft); font-size:13px}
+
+  .tools{display:flex; gap:14px; flex-wrap:wrap; margin-top:20px}
+  .tools button{background:none; border:0; color:var(--ink-soft); text-decoration:underline; cursor:pointer; font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; padding:0}
+
+  .panel{margin-top:16px; background:var(--paper-2); border:1px solid var(--rule); padding:14px}
+  .panel p{margin:0 0 10px; font-size:12px; color:var(--ink-soft); line-height:1.5}
+  .panel textarea{width:100%; height:110px; font-family:var(--mono); font-size:11px; padding:8px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); border-radius:0; resize:vertical}
+  .panel .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+
+  /* telas de entrada */
+  .gate{margin-top:24px; background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px}
+  .gate p{margin:0 0 14px; color:var(--ink-soft); font-size:13px}
+  .gate .row{display:flex; gap:8px; flex-wrap:wrap}
+  .gate input{flex:1 1 180px}
+  .gate hr{border:0; border-top:1px dashed var(--rule); margin:18px 0}
+  .err{color:var(--stamp); font-size:12px; margin-top:10px}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lista de<br>compras</h1>
+    <div class="sub" id="listName">Assaí &amp; Pepe · agrupada por setor</div>
+    <div class="meter" id="meter" hidden>
+      <div class="meter-bar"><div class="meter-fill" id="fill"></div></div>
+      <div class="meter-txt"><span id="mLeft">—</span><span id="mRight">—</span></div>
+    </div>
+    <div class="sync">
+      <span class="dot" id="dot"></span><span id="syncTxt">carregando…</span>
+      <span class="me" id="meName"></span>
+    </div>
+  </header>
+
+  <!-- Tela: login -->
+  <section class="gate" id="gateLogin" hidden>
+    <p id="loginMsg">Entre com sua conta Google pra ver e editar a lista.</p>
+    <button class="btn" id="loginBtn">Entrar com Google</button>
+    <div class="err" id="loginErr" hidden></div>
+  </section>
+
+  <!-- Tela: sem lista ainda -->
+  <section class="gate" id="gateLista" hidden>
+    <p>Você ainda não participa de nenhuma lista.</p>
+    <div class="row">
+      <input type="text" id="novaNome" placeholder="Nome da lista" value="Casa">
+      <button class="btn" id="criarBtn">Criar</button>
+    </div>
+    <hr>
+    <p>Recebeu um convite? Abra o link, ou cole o código:</p>
+    <div class="row">
+      <input type="text" id="codigo" placeholder="Código do convite" autocomplete="off" autocapitalize="off">
+      <button class="btn ghost" id="entrarBtn">Entrar</button>
+    </div>
+    <div class="err" id="listaErr" hidden></div>
+  </section>
+
+  <!-- Tela: lista -->
+  <main id="app" hidden>
+    <div class="filters">
+      <button class="chip" data-f="all" aria-pressed="true">Tudo</button>
+      <button class="chip" data-f="todo" aria-pressed="false">Falta pegar</button>
+      <button class="chip" data-f="done" aria-pressed="false">Já no carrinho</button>
+    </div>
+
+    <div class="add">
+      <div class="add-inner">
+        <input type="text" id="newName" placeholder="Adicionar item…" autocomplete="off" enterkeyhint="done">
+        <select id="newStore" aria-label="Loja"></select>
+        <select id="newCat" aria-label="Setor"></select>
+        <button class="btn" id="addBtn">Add</button>
+      </div>
+    </div>
+
+    <div class="search">
+      <input type="text" id="q" placeholder="Buscar item…" autocomplete="off" enterkeyhint="search">
+      <button id="qClear" aria-label="Limpar busca" hidden>×</button>
+    </div>
+
+    <div id="list"></div>
+
+    <div class="tools">
+      <button id="shareBtn">Convidar</button>
+      <button id="uncheckBtn">Desmarcar tudo</button>
+      <button id="exportBtn">Exportar</button>
+      <button id="importBtn">Importar</button>
+      <button id="logoutBtn">Sair</button>
+    </div>
+
+    <section class="panel" id="panel" hidden>
+      <p id="panelHelp"></p>
+      <textarea id="panelText" spellcheck="false"></textarea>
+      <div class="row" id="panelActions"></div>
+    </section>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
