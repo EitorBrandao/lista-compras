@@ -25,11 +25,11 @@ App de lista de compras compartilhada, offline-first, sem framework: `index.html
 
 ### Banco (`supabase/`)
 
-Rodar `01-schema.sql` e depois `02-convite-e-carimbo.sql` no SQL Editor (não há migrações automáticas). Pontos que o front assume:
+Rodar `01-schema.sql`, `02-convite-e-carimbo.sql` e `03-ordem.sql` (nessa ordem) no SQL Editor (não há migrações automáticas). Pontos que o front assume:
 - `criar_lista` e `entrar_na_lista` são RPCs `SECURITY DEFINER`; o app não faz insert direto em `listas` (a policy de leitura rodaria antes do trigger que cria o membro e falharia).
 - O trigger `ao_mexer_no_item` (before insert/update) carimba `comprado_por`, `comprado_por_nome` e `atualizado_em` no banco; o cliente só simula `comprado_por_nome` localmente (`meuNome`) até a sincronização.
 - `itens` tem `replica identity full` e está na publicação `supabase_realtime`.
-- `CAMPOS` em `app.js` é a lista de colunas lida de `itens`; mudou coluna no schema, mude lá, em `aplicarFila` e no mapeamento do callback do realtime.
+- `CAMPOS` em `app.js` é a lista de colunas lida de `itens`; mudou coluna no schema, mude lá, em `aplicarFila` e no mapeamento do callback do realtime. `ordem` (inteiro, nulo por padrão, compartilhado) é a ordem manual dentro de cada `loja|setor`: `ordenar()` põe itens com `ordem` primeiro e o resto por nome; o modo Reordenar (▲▼) renumera 1..n e `alterarVarios()` grava só quem mudou; "A–Z" volta `ordem` a null. `criarItem` não envia `ordem`.
 
 ### Service worker e PWA
 

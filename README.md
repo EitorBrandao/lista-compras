@@ -27,7 +27,7 @@ toque → lista local (localStorage) → fila de alterações → Supabase
 
 ### 1. Supabase
 1. Crie o projeto em supabase.com.
-2. SQL Editor → rode `supabase/01-schema.sql`, depois `supabase/02-convite-e-carimbo.sql`.
+2. SQL Editor → rode, nesta ordem, `supabase/01-schema.sql`, `supabase/02-convite-e-carimbo.sql` e `supabase/03-ordem.sql`.
 3. Project Settings → API: copie a **Project URL** e a **anon key** para `config.js`.
 
 ### 2. Google
