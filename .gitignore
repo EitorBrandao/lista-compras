@@ -6,3 +6,19 @@ Thumbs.db
 .env
 .env.*
 node_modules/
+
+# Dados locais e pessoais: nunca versionar
+.claude/
+*.local
+*.local.*
+*.json
+*.csv
+*.xlsx
+*.bak
+*.backup
+*.sqlite
+*.db
+*.pem
+*.key
+secrets*
+backup*/
