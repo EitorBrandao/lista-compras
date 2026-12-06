@@ -225,6 +225,12 @@ function criarItem({ nome, loja, setor, qtd = 1, comprado = false }){
   enfileirar({ t: "ins", id: row.id, row });
 }
 
+// Próxima loja da lista (com 2 lojas, é a outra). Usada para mover o item sem apagar.
+function outraLoja(loja){
+  const i = STORES.indexOf(loja);
+  return STORES[(i + 1) % STORES.length];
+}
+
 function apagarItem(id){
   items = items.filter(i => i.id !== id);
   salvarItens();
@@ -349,6 +355,7 @@ function render(){
             <span class="num${it.qtd === 1 ? " one" : ""}">${it.qtd}</span>
             <button data-step="1" data-id="${it.id}" aria-label="Mais um ${esc(it.nome)}">+</button>
           </span>
+          <button class="del" data-troca="${it.id}" aria-label="Mover ${esc(it.nome)} para ${esc(outraLoja(it.loja))}" title="Mover para ${esc(outraLoja(it.loja))}">⇄</button>
           <button class="del" data-del="${it.id}" aria-label="Remover ${esc(it.nome)}">×</button>`}`;
         ul.appendChild(li);
       });
@@ -432,6 +439,12 @@ listEl.addEventListener("click", e => {
   if(step){
     const it = items.find(i => i.id === step.dataset.id);
     if(it) alterar(it.id, { qtd: Math.max(1, Math.min(99, it.qtd + Number(step.dataset.step))) });
+    return;
+  }
+  const troca = e.target.closest("[data-troca]");
+  if(troca){
+    const it = items.find(i => i.id === troca.dataset.troca);
+    if(it) alterar(it.id, { loja: outraLoja(it.loja), ordem: null });
     return;
   }
   const del = e.target.closest("[data-del]");

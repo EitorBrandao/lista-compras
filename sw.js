@@ -1,7 +1,7 @@
 // Service worker: guarda o app no celular pra abrir sem internet.
 // Os DADOS não passam por aqui — ficam no localStorage e na fila de
 // sincronização do app.js. Ao publicar mudança no app, suba a VERSAO.
-const VERSAO = "lc-v3";
+const VERSAO = "lc-v4";
 
 const APP = [
   "./",
