@@ -1,7 +1,7 @@
 // Service worker: guarda o app no celular pra abrir sem internet.
 // Os DADOS não passam por aqui — ficam no localStorage e na fila de
 // sincronização do app.js. Ao publicar mudança no app, suba a VERSAO.
-const VERSAO = "lc-v7";
+const VERSAO = "lc-v8";
 
 const APP = [
   "./",
@@ -48,7 +48,8 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin) {
     e.respondWith((async () => {
       try {
-        const res = await fetch(req);
+        // no-cache: revalida com o servidor (o Pages manda max-age=600 e serviria app.js velho).
+        const res = await fetch(req, { cache: "no-cache" });
         if (res.ok) (await caches.open(VERSAO)).put(req, res.clone());
         return res;
       } catch {
