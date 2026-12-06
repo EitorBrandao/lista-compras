@@ -349,13 +349,13 @@ function render(){
             ? `<span class="mov">
             <button data-mov="-1" data-id="${it.id}" aria-label="Subir ${esc(it.nome)}"${pos === 0 ? " disabled" : ""}>▲</button>
             <button data-mov="1" data-id="${it.id}" aria-label="Descer ${esc(it.nome)}"${pos === lista_.length - 1 ? " disabled" : ""}>▼</button>
+            <button class="troca" data-troca="${it.id}" aria-label="Mover ${esc(it.nome)} para ${esc(outraLoja(it.loja))}">⇄ ${esc(outraLoja(it.loja))}</button>
           </span>`
             : `<span class="qty">
             <button data-step="-1" data-id="${it.id}" aria-label="Menos um ${esc(it.nome)}"${it.qtd <= 1 ? " disabled" : ""}>−</button>
             <span class="num${it.qtd === 1 ? " one" : ""}">${it.qtd}</span>
             <button data-step="1" data-id="${it.id}" aria-label="Mais um ${esc(it.nome)}">+</button>
           </span>
-          <button class="del" data-troca="${it.id}" aria-label="Mover ${esc(it.nome)} para ${esc(outraLoja(it.loja))}" title="Mover para ${esc(outraLoja(it.loja))}">⇄</button>
           <button class="del" data-del="${it.id}" aria-label="Remover ${esc(it.nome)}">×</button>`}`;
         ul.appendChild(li);
       });
@@ -478,7 +478,7 @@ $("toggleAll").addEventListener("click", () => {
   salvarPrefs(); render();
 });
 
-// Modo Reordenar: mostra tudo, sem busca, e troca qtd/× por ▲▼.
+// Modo Editar itens: mostra tudo, sem busca, e troca qtd/× por ▲▼ e ⇄ (mover de loja).
 $("reorderBtn").addEventListener("click", () => {
   reordenando = !reordenando;
   $("reorderBtn").setAttribute("aria-pressed", reordenando);
