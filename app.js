@@ -235,10 +235,41 @@ function outraLoja(loja){
 }
 
 function apagarItem(id){
+  const it = items.find(i => i.id === id);
   items = items.filter(i => i.id !== id);
   salvarItens();
   enfileirar({ t: "del", id });
   render();
+  if(it) avisoDesfazer(it);
+}
+
+// Mini pop-up de 5 s com "Desfazer" depois de excluir um item.
+let timerDesfazer = null;
+function avisoDesfazer(it){
+  let el = $("undoToast");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "undoToast";
+    el.setAttribute("role", "status");
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<span></span><button type="button">Desfazer</button>`;
+  el.firstChild.textContent = `"${it.nome}" removido`;
+  el.hidden = false;
+  clearTimeout(timerDesfazer);
+  const fechar = () => { el.hidden = true; };
+  el.querySelector("button").onclick = () => {
+    clearTimeout(timerDesfazer);
+    fechar();
+    if(items.some(i => i.id === it.id)) return;
+    const row = { id: it.id, lista_id: lista.id, nome: it.nome, loja: it.loja, setor: it.setor,
+                  qtd: it.qtd, comprado: it.comprado, ordem: it.ordem ?? null };
+    items.push({ ...it });
+    salvarItens();
+    enfileirar({ t: "ins", id: it.id, row });
+    render();
+  };
+  timerDesfazer = setTimeout(fechar, 5000);
 }
 
 // ---------------------------------------------------------------------------

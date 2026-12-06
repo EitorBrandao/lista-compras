@@ -139,6 +139,14 @@
   .err{color:var(--stamp); font-size:12px; margin-top:10px}
 
   @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+#undoToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));
+  z-index:100;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:10px 12px 10px 16px;
+  background:#16203B;color:#F1EAD3;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px;
+  animation:undoIn .2s ease-out}
+#undoToast[hidden]{display:none}
+#undoToast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undoToast button{background:none;border:0;color:#FFD66B;font:inherit;font-weight:700;text-transform:uppercase;cursor:pointer;padding:6px 4px}
+@keyframes undoIn{from{opacity:0;transform:translate(-50%,10px)}}
 </style>
 </head>
 <body>
