@@ -42,7 +42,9 @@
   .wrap{max-width:640px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
 
   .ver{position:absolute; top:6px; right:10px; font-size:10px; letter-spacing:.1em; color:var(--ink-soft)}
-  header{background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px 14px; position:relative}
+  header{background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px 14px; position:sticky; top:0; z-index:20; transition:transform .25s ease}
+  header.oculto{transform:translateY(calc(-100% - 20px))}
+  .fixo{position:sticky; top:var(--topo,0px); z-index:10; background:var(--paper); padding-bottom:10px; transition:top .25s ease}
   header::after{
     content:""; position:absolute; left:0; right:0; bottom:-9px; height:9px;
     background:radial-gradient(circle at 5px -1px, transparent 5px, var(--paper-2) 5.5px) repeat-x;
@@ -180,6 +182,7 @@
 
   <!-- Tela: lista -->
   <main id="app" hidden>
+    <div class="fixo" id="fixo">
     <div class="filters">
       <button class="chip" data-f="all" aria-pressed="true">Tudo</button>
       <button class="chip" data-f="todo" aria-pressed="false">Falta pegar</button>
@@ -200,6 +203,7 @@
     <div class="search">
       <input type="text" id="q" placeholder="Buscar item…" autocomplete="off" enterkeyhint="search">
       <button id="qClear" aria-label="Limpar busca" hidden>×</button>
+    </div>
     </div>
 
     <div id="list"></div>

@@ -706,3 +706,29 @@ setInterval(() => { if(fila.length) enviar(); }, 15000);
     mostrarStatus();
   }
 })();
+
+// Topo fixo: o bloco de filtros/adicionar/buscar fica preso; o cabeçalho
+// (nome do app) some ao rolar pra baixo e volta ao rolar pra cima.
+(() => {
+  const cab = document.querySelector("header");
+  const raiz = document.documentElement;
+  let ultimo = window.scrollY, ticking = false;
+  const ajustar = oculto => {
+    cab.classList.toggle("oculto", oculto);
+    raiz.style.setProperty("--topo", oculto ? "0px" : cab.offsetHeight + 8 + "px");
+  };
+  ajustar(false);
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = Math.max(0, window.scrollY);
+      if (y < 10) ajustar(false);
+      else if (y > ultimo + 6) ajustar(true);
+      else if (y < ultimo - 6) ajustar(false);
+      if (Math.abs(y - ultimo) > 6) ultimo = y;
+      ticking = false;
+    });
+  }, {passive: true});
+  new ResizeObserver(() => ajustar(cab.classList.contains("oculto"))).observe(cab);
+})();
