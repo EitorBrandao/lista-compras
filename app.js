@@ -203,8 +203,11 @@ function mover(id, dir){
   const it = items.find(i => i.id === id);
   if(!it) return;
   const grupo = ordenar(items.filter(i => i.loja === it.loja && i.setor === it.setor));
-  const a = grupo.indexOf(it), b = a + dir;
-  if(b < 0 || b >= grupo.length) return;
+  // Com filtro/busca ativos, troca com o vizinho visível (não com um item oculto).
+  const vis = grupo.filter(visivel);
+  const v = vis.indexOf(it), viz = vis[v + dir];
+  if(!viz) return;
+  const a = grupo.indexOf(it), b = grupo.indexOf(viz);
   [grupo[a], grupo[b]] = [grupo[b], grupo[a]];
   alterarVarios(grupo.flatMap((g, n) => g.ordem !== n + 1 ? [[g.id, { ordem: n + 1 }]] : []));
 }
@@ -478,17 +481,11 @@ $("toggleAll").addEventListener("click", () => {
   salvarPrefs(); render();
 });
 
-// Modo Editar itens: mostra tudo, sem busca, e troca qtd/× por ▲▼ e ⇄ (mover de loja).
+// Modo Editar itens: funciona junto com filtro e busca; troca qtd/× por ▲▼ e ⇄ (mover de loja).
 $("reorderBtn").addEventListener("click", () => {
   reordenando = !reordenando;
   $("reorderBtn").setAttribute("aria-pressed", reordenando);
   document.body.classList.toggle("reordenando", reordenando);
-  if(reordenando){
-    filter = "all"; query = ""; qInput.value = ""; $("qClear").hidden = true;
-    document.querySelectorAll(".chip[data-f]").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all"));
-  }
-  document.querySelectorAll(".chip[data-f]").forEach(x => x.disabled = reordenando);
-  qInput.disabled = reordenando;
   render();
 });
 $("azBtn").addEventListener("click", () => ordemAlfabetica());
