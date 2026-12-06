@@ -44,7 +44,7 @@
   .ver{position:absolute; top:6px; right:10px; font-size:10px; letter-spacing:.1em; color:var(--ink-soft)}
   header{background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px 14px; position:sticky; top:0; z-index:20; transition:transform .25s ease}
   header.oculto{transform:translateY(calc(-100% - 20px))}
-  .fixo{position:sticky; top:var(--topo,0px); z-index:10; background:var(--paper); padding-bottom:10px; transition:top .25s ease}
+  .fixo{position:sticky; top:var(--topo,0px); z-index:10; background:var(--paper); padding-bottom:10px; box-shadow:0 -40px 0 40px var(--paper); transition:top .25s ease}
   header::after{
     content:""; position:absolute; left:0; right:0; bottom:-9px; height:9px;
     background:radial-gradient(circle at 5px -1px, transparent 5px, var(--paper-2) 5.5px) repeat-x;
@@ -64,7 +64,7 @@
   .dot.off{background:var(--stamp)}
   .sync .me{margin-left:auto}
 
-  .filters{display:flex; gap:8px; margin:26px 0 6px; flex-wrap:wrap}
+  .filters{display:flex; gap:8px; margin:0 0 6px; padding-top:26px; flex-wrap:wrap}
   .chip{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:7px 12px; border:1px solid var(--rule); background:transparent; color:var(--ink-soft); cursor:pointer; border-radius:0}
   .chip:disabled{opacity:.4; cursor:default}
   .chip[aria-pressed="true"]{background:var(--ink); color:var(--paper-2); border-color:var(--ink)}

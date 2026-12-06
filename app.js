@@ -708,11 +708,11 @@ setInterval(() => { if(fila.length) enviar(); }, 15000);
 })();
 
 // Topo fixo: o bloco de filtros/adicionar/buscar fica preso; o cabeçalho
-// (nome do app) some ao rolar pra baixo e volta ao rolar pra cima.
+// (nome do app) só aparece com a tela no topo.
 (() => {
   const cab = document.querySelector("header");
   const raiz = document.documentElement;
-  let ultimo = window.scrollY, ticking = false;
+  let ticking = false;
   const ajustar = oculto => {
     cab.classList.toggle("oculto", oculto);
     raiz.style.setProperty("--topo", oculto ? "0px" : cab.offsetHeight + 8 + "px");
@@ -722,11 +722,7 @@ setInterval(() => { if(fila.length) enviar(); }, 15000);
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(() => {
-      const y = Math.max(0, window.scrollY);
-      if (y < 10) ajustar(false);
-      else if (y > ultimo + 6) ajustar(true);
-      else if (y < ultimo - 6) ajustar(false);
-      if (Math.abs(y - ultimo) > 6) ultimo = y;
+      ajustar(window.scrollY > 2);
       ticking = false;
     });
   }, {passive: true});
