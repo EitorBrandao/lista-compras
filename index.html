@@ -221,7 +221,18 @@
 <script type="module" src="app.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
-    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    // Se já havia um service worker controlando a página, uma troca significa versão nova: recarrega uma vez.
+    const tinhaSW = !!navigator.serviceWorker.controller;
+    let recarregou = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!tinhaSW || recarregou) return;
+      recarregou = true;
+      location.reload();
+    });
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(reg => {
+      // Procura versão nova ao voltar para o app (PWA instalado quase nunca recarrega sozinho).
+      document.addEventListener("visibilitychange", () => { if(!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {}));
   }
 </script>
 </body>
