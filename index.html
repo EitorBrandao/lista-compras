@@ -41,6 +41,7 @@
   [hidden]{display:none !important}
   .wrap{max-width:640px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
 
+  .ver{position:absolute; top:6px; right:10px; font-size:10px; letter-spacing:.1em; color:var(--ink-soft)}
   header{background:var(--paper-2); border:1px solid var(--rule); padding:18px 16px 14px; position:relative}
   header::after{
     content:""; position:absolute; left:0; right:0; bottom:-9px; height:9px;
@@ -140,6 +141,7 @@
 <body>
 <div class="wrap">
   <header>
+    <span class="ver" id="ver"></span>
     <h1>Lista de<br>compras</h1>
     <div class="sub" id="listName">Assaí &amp; Pepe · agrupada por setor</div>
     <div class="meter" id="meter" hidden>
@@ -221,6 +223,13 @@
 <script type="module" src="app.js"></script>
 <script>
   if ("serviceWorker" in navigator) {
+    // Mostra a versão (nome do cache atual, ex.: lc-v5 -> v5).
+    const mostrarVersao = () => caches.keys().then(ks => {
+      const n = Math.max(0, ...ks.map(k => +(/^lc-v(\d+)$/.exec(k) || [])[1] || 0));
+      if(n) document.getElementById("ver").textContent = "v" + n;
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", mostrarVersao);
+    addEventListener("load", () => setTimeout(mostrarVersao, 1500));
     // Se já havia um service worker controlando a página, uma troca significa versão nova: recarrega uma vez.
     const tinhaSW = !!navigator.serviceWorker.controller;
     let recarregou = false;
